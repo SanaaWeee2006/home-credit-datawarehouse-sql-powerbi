@@ -17,7 +17,7 @@ link:
      | installments_payments | 1,36,05,401 | 8|
      | previous_application | 16,70,214 | 37 |
 
-  - Data Grain:
+- Data Grain:
      | tables | One row represents |
      | --- | --- |
      | applications | One row represents one loan by one customer. (Unique ID for each customer) |
