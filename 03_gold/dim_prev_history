@@ -1,0 +1,13 @@
+-- dim_prev_history
+
+DROP TABLE IF EXISTS gold.dim_prev_history;
+
+CREATE TABLE gold.dim_prev_history (
+    prev_history_key     TINYINT       PRIMARY KEY, 
+    prev_history         VARCHAR(20)   NOT NULL
+);
+
+INSERT INTO gold.dim_prev_history VALUES 
+    (1,'No history'),
+    (2,'Never refused'),
+    (3,'Ever refused');
