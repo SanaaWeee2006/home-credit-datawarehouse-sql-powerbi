@@ -1,0 +1,14 @@
+-- dim_income_band
+
+DROP TABLE IF EXISTS gold.dim_income_band;
+
+CREATE TABLE gold.dim_income_band (
+    income_band_key      TINYINT      PRIMARY KEY, 
+    income_band          VARCHAR(30)  NOT NULL
+);
+
+INSERT INTO gold.dim_income_band VALUES
+     (1,'Low (<100k)'),
+     (2,'Mid (100k-200k)'),
+     (3,'High (200k-300k)'),
+     (4,'Very high (300k+)');
