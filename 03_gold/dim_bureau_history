@@ -1,0 +1,12 @@
+DROP TABLE IF EXISTS gold.dim_bureau_history;
+
+CREATE TABLE gold.dim_bureau_history (
+    bureau_history_key     TINYINT       PRIMARY KEY, 
+    bureau_history         VARCHAR(40)   NOT NULL
+);
+
+INSERT INTO gold.dim_bureau_history VALUES
+    (1,'No bureau loans'),
+    (2,'Loans, no monthly records'),
+    (3,'Loans, never late'),
+    (4,'Loans, late months');
