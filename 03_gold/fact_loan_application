@@ -1,0 +1,162 @@
+-- gold.fact_loan_applications
+
+DROP TABLE IF EXISTS gold.fact_loan_application;
+
+SELECT
+    a.customer_id,
+    ag.age_band_key, 
+    ib.income_band_key, 
+    ct.contract_type_key, 
+    ed.education_key, 
+    igp.income_group_key,
+    oc.occupation_key,
+    ph.prev_history_key,
+    bh.bureau_history_key, 
+    os.overdue_status_key,
+    pb.payment_behavior_key, 
+    lb.loan_burden_key,
+    a.target_col,
+    a.income,
+    a.loan_amount, 
+    a.annuity,
+    a.goods_price,
+    a.credit_income_ratio, 
+    a.age_years, 
+    a.years_employed,
+    p.prev_app_count, 
+    p.prev_refused_pct,
+    b.outside_loan_count, 
+    b.debt_to_credit_ratio, 
+    b.late_months_count,
+    i.paid_installments_count, 
+    i.late_pct, 
+    i.avg_days_late, 
+    i.max_days_late
+
+INTO gold.fact_loan_application
+
+FROM silver.applications a
+LEFT JOIN silver.prev_summary p
+    ON p.customer_id = a.customer_id
+LEFT JOIN silver.bureau_summary b 
+    ON b.customer_id = a.customer_id
+LEFT JOIN silver.installments_summary i 
+    ON i.customer_id = a.customer_id
+CROSS APPLY (SELECT
+                CASE 
+                    WHEN a.income_type IN ('Student','Businessman','Unemployed','Maternity leave') THEN 'Other' 
+                    ELSE a.income_type 
+                END                                                                                               AS income_group,
+                CASE 
+                    WHEN a.occupation IS NULL THEN 'Not stated'
+                    WHEN a.occupation IN (SELECT occupation FROM silver.applications
+                                          GROUP BY occupation HAVING COUNT(*) < 1000) THEN 'Other occupations'
+                    ELSE a.occupation 
+                END                                                                                               AS occupation_label,
+                CASE 
+                    WHEN p.has_prev_history = 0 THEN 'No history'
+                    WHEN p.ever_refused_flag = 0 THEN 'Never refused'
+                    ELSE 'Ever refused' 
+                END                                                                                               AS prev_history,
+                CASE 
+                    WHEN b.has_bureau_history = 0 THEN 'No bureau loans'
+                    WHEN b.ever_late_flag IS NULL THEN 'Loans, no monthly records'
+                    WHEN b.ever_late_flag = 0 THEN 'Loans, never late'
+                    ELSE 'Loans, late months' 
+                END                                                                                               AS bureau_history,
+                CASE 
+                    WHEN b.has_overdue_loans IS NULL THEN 'No bureau loans'
+                    WHEN b.has_overdue_loans = 0     THEN 'Not overdue'
+                    ELSE 'Overdue elsewhere' 
+                END                                                                                               AS overdue_status,
+                CASE
+                    WHEN i.has_installment_history = 0 OR i.late_pct IS NULL THEN 'No payment history'
+                    WHEN i.late_pct = 0     THEN 'Never late'
+                    WHEN i.late_pct <= 0.25 THEN 'Up to 25%'
+                    WHEN i.late_pct <= 0.5  THEN '25-50%'
+                    ELSE 'Over 50%'
+                END                                                                                               AS late_group,
+                CASE
+                    WHEN i.has_installment_history = 0 OR i.late_pct IS NULL THEN 'n/a'
+                    WHEN i.paid_installments_count < 10 THEN 'under 10'
+                    WHEN i.paid_installments_count < 30 THEN '10-29'
+                    ELSE '30+' 
+                END                                                                                               AS base_size,
+                CASE
+                    WHEN a.credit_income_ratio < 2 THEN 'Under 2x'
+                    WHEN a.credit_income_ratio < 3 THEN '2-3x'
+                    WHEN a.credit_income_ratio < 4 THEN '3-4x'
+                    WHEN a.credit_income_ratio < 6 THEN '4-6x'
+                    WHEN a.credit_income_ratio >= 6 THEN '6x+' 
+                END                                                                                               AS burden_band
+            ) d
+            LEFT JOIN gold.dim_age_band ag 
+                ON ag.age_band = a.age_band
+            LEFT JOIN gold.dim_income_band ib
+                ON ib.income_band = a.income_band
+            LEFT JOIN gold.dim_contract_type ct
+                ON ct.contract_type = a.contract_type
+            LEFT JOIN gold.dim_education ed
+                ON ed.education = a.education
+            LEFT JOIN gold.dim_income_group igp
+                ON igp.income_group = d.income_group 
+            LEFT JOIN gold.dim_occupation oc 
+                ON oc.occupation = d.occupation_label
+            LEFT JOIN gold.dim_prev_history ph
+                ON ph.prev_history = d.prev_history
+            LEFT JOIN gold.dim_bureau_history bh 
+                ON bh.bureau_history = d.bureau_history
+            LEFT JOIN gold.dim_overdue_status os
+                ON os.overdue_status = d.overdue_status
+            LEFT JOIN gold.dim_payment_behavior pb 
+                ON pb.late_group = d.late_group AND pb.base_size = d.base_size
+            LEFT JOIN gold.dim_loan_burden lb
+                ON lb.loan_burden = d.burden_band;
+
+ALTER TABLE gold.fact_loan_application 
+ALTER COLUMN customer_id INT NOT NULL;
+
+ALTER TABLE gold.fact_loan_application
+ADD CONSTRAINT pk_fact PRIMARY KEY (customer_id);
+
+/* ======================================================================================================================
+												Validation Check
+====================================================================================================================== */
+
+-- Grain 
+SELECT COUNT(*), COUNT(DISTINCT customer_id) 
+FROM gold.fact_loan_application;                               -- 307,511 
+
+-- No NULL keys. 
+SELECT COUNT(*) 
+FROM gold.fact_loan_application
+WHERE age_band_key IS NULL 
+      OR income_band_key IS NULL
+      OR contract_type_key IS NULL
+      OR education_key IS NULL 
+      OR income_group_key IS NULL 
+      OR occupation_key IS NULL
+      OR prev_history_key IS NULL
+      OR bureau_history_key IS NULL 
+      OR overdue_status_key IS NULL
+      OR payment_behavior_key IS NULL 
+      OR loan_burden_key IS NULL;                              -- 0
+
+-- Grain test 
+SELECT 
+    COUNT(*),                                                  -- 307,511
+    SUM(target_col),                                           -- 24,825
+    ROUND(100.0*SUM(target_col)/COUNT(*), 2)                   -- 8.07%
+FROM gold.fact_loan_application;
+
+-- 4. Dimension sizes 
+SELECT
+    (SELECT COUNT(*) FROM gold.dim_age_band),                  -- 6   
+    (SELECT COUNT(*) FROM gold.dim_income_band),               -- 4
+    (SELECT COUNT(*) FROM gold.dim_contract_type),             -- 2
+    (SELECT COUNT(*) FROM gold.dim_education),                 -- 5
+    (SELECT COUNT(*) FROM gold.dim_prev_history),              -- 3
+    (SELECT COUNT(*) FROM gold.dim_bureau_history),            -- 4
+    (SELECT COUNT(*) FROM gold.dim_overdue_status),            -- 3
+    (SELECT COUNT(*) FROM gold.dim_payment_behavior),          -- 13
+    (SELECT COUNT(*) FROM gold.dim_loan_burden);               -- 5
