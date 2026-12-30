@@ -59,6 +59,7 @@ link:
 ## Data Cleaning
 
 ### *Cleaning Rules:*
+
 | Issue | Rows | Fix | Reason | 
 | --- | --- | --- | --- |
 | `DAYS_EMPLOYED = 365243` placeholder | 55,374 |	Set to NULL, add `no_employment_flag` |	Not a real value. Flag kept because the group has its own default pattern. |
@@ -73,4 +74,54 @@ link:
 | Empty bureau debt | 257,669 | Kept NULL | Unknown, not zero. |
 | Split installment payments |	653,483 rows merged	| Sum payments, max due amount, per installment | Prevents false underpayment. |
 | Unpaid installments | 2,905 | Excluded from lateness	| No payment date. |
+
+### *Columns dropped:*
+
+- 47 building columns (`_AVG`, `_MODE`, `_MEDI`) and 5 related housing columns: 50% to 70% empty, each measure repeated 3 times, not tied to any business question. The rule is mostly empty AND duplicated AND not linked to a question, not a percentage cut-off alone.
+- `EXT_SOURCE_*`: external scores that behave like model inputs. Not used. (`ext_score_2` stays in silver only for reference.)
+- `NAME_CASH_LOAN_PURPOSE`: about 96% unknown (`XAP`/`XNA`).
+- Date, currency, annuity and prolong columns in bureau, and about 20 columns in previous_application: serve none of the 5 questions.
+- `OWN_CAR_AGE` (66% empty): NULL means "owns no car", so it was not filled or treated as missing.
+
+---
+## Validation
+
+| Check | Result |
+| --- | --- |
+| Customers, unique IDs, defaulters (silver, gold) | 307,511 , 307,511 , 24,825 |0
+| Default rate after every join | 8.07% ( this check proves that no row is multiplied) |
+| `prev_summary`: rolled-up vs direct count | equal |
+| `bureau_summary`: 1,465,325 loans rolled-up vs direct | equal |
+| Late months rolled-up vs direct | 221,314 both |
+| Installments: payment total, bronze vs silver | 234,482,890,293.03 both |
+| Installments: source rows conserved | 13,605,401 |
+| Installments: paid count rolled-up vs direct | 11,024,044 both |
+| NULL keys in fact table | 0 |
+
+---
+## Data Model (Gold Layer)
+Fact table `fact_loan_application`: one row per loan application (`SK_ID_CURR`), 307,511 rows.
+- Keys: `customer_id` plus 11 dimension keys.
+- Numbers: `target_col`, `income`, `loan_amount`, `annuity`, `goods_price`, `credit_income_ratio`, `age_years`, `years_employed`, `prev_app_count`, `prev_refused_pct`, `outside_loan_count`, `debt_to_credit_ratio`, `late_months_count`, `paid_installments_count`, `late_pct`, `avg_days_late`, `max_days_late`.
+- NULLs are kept as `NULL`. Unknown is never turned into 0.
+
+- **Dimensions:**
+   | Dimension	| Rows | Note |
+   | --- | --- | --- |
+   | dim_age_band | 6 | 20-24 to 65+ |
+   | dim_income_band | 4 | kept 4 bands |
+   | dim_contract_type |	2 | Cash, Revolving |
+   | dim_education	| 5 |	
+   | dim_income_group | 5 | Student, Businessman, Unemployed, Maternity leave merged as "Other" (55 customers) |
+   | dim_occupation | 17 | Occupations under 1,000 customers merged as "Other occupations" (1,840). Blank occupation = "Not stated" (mostly pensioners). |
+   | dim_prev_history | 3 |	No history, Never refused, Ever refused. | 
+   | dim_bureau_history | 4 | No bureau loans, Loans with no monthly records, Loans never late, Loans with late months |
+   | dim_overdue_status | 3 |	No bureau loans, Not overdue, Overdue elsewhere. |
+   | dim_payment_behavior | 13 | 4 late groups × 3 base sizes + No payment history. | 
+   | dim_loan_burden | 5 | Loan ÷ income: under 2x to 6x+ |
+
+- Summary table numbers sit in the fact table. Their labels sits in small dimensions.
+- No date dimensions are there because data does not have dates.
+
+Star Schema Diagram -
 
