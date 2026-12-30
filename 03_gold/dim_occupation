@@ -1,0 +1,30 @@
+-- dim_occupation
+
+DROP TABLE IF EXISTS gold.dim_occupation;
+
+CREATE TABLE gold.dim_occupation (
+    occupation_key        TINYINT       PRIMARY KEY, 
+    occupation            VARCHAR(50)   NOT NULL
+);
+
+WITH occ AS (
+    SELECT 
+        COALESCE(occupation,'Not stated') AS occupation, 
+        COUNT(*) AS customers
+    FROM silver.applications 
+    GROUP BY COALESCE(occupation,'Not stated')
+),
+grouped AS (
+    SELECT DISTINCT CASE WHEN customers < 1000 THEN 'Other occupations' 
+                         ELSE occupation 
+                    END AS occupation
+    FROM occ
+)
+INSERT INTO gold.dim_occupation
+SELECT CAST(ROW_NUMBER() OVER (ORDER BY CASE occupation WHEN 'Not stated' THEN 2
+                                                        WHEN 'Other occupations' THEN 3 
+                                                        ELSE 1 
+                                        END,
+       occupation) AS TINYINT),
+       occupation
+FROM grouped;
