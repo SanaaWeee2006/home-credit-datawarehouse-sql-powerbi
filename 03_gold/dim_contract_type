@@ -1,0 +1,12 @@
+-- dim_contract_type
+
+DROP TABLE IF EXISTS gold.dim_contract_type;
+
+CREATE TABLE gold.dim_contract_type (
+    contract_type_key     TINYINT      PRIMARY KEY, 
+    contract_type         VARCHAR(30)  NOT NULL
+);
+
+INSERT INTO gold.dim_contract_type VALUES 
+    (1,'Cash loans'),
+    (2,'Revolving loans');
