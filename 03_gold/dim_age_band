@@ -1,0 +1,16 @@
+-- dim_age_band
+
+DROP TABLE IF EXISTS gold.dim_age_band;
+
+CREATE TABLE gold.dim_age_band (
+    age_band_key        TINYINT       PRIMARY KEY, 
+    age_band            VARCHAR(10)   NOT NULL
+);
+
+INSERT INTO gold.dim_age_band VALUES
+    (1,'20-24'),
+    (2,'25-34'),
+    (3,'35-44'),
+    (4,'45-54'),
+    (5,'55-64'),
+    (6,'65+');
