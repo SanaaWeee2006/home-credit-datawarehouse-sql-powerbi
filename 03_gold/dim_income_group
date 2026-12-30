@@ -1,0 +1,15 @@
+-- dim_income_group
+
+DROP TABLE IF EXISTS gold.dim_income_group;
+
+CREATE TABLE gold.dim_income_group (
+    income_group_key               SMALLINT     PRIMARY KEY,
+    income_group          VARCHAR(50)  NOT NULL
+);
+
+INSERT INTO gold.dim_income_group VALUES 
+    (1, 'Working'),
+    (2, 'Commercial associate'),
+    (3, 'Pensioner'),
+    (4,'State servant'),
+    (5,'Other');
