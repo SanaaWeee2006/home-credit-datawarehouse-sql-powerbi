@@ -1,0 +1,132 @@
+/* ======================================================================================================================
+												Silver layer for bureau data
+====================================================================================================================== */
+
+-- Table 1:- This table gives loan-level details , one row per outside loan
+
+DROP TABLE IF EXISTS silver.bureau;
+
+SELECT
+    TRY_CAST(SK_ID_BUREAU AS INT)                                                           AS bureau_id,
+    TRY_CAST(SK_ID_CURR AS INT)                                                             AS customer_id,
+    NULLIF(CREDIT_ACTIVE,'')                                                                AS credit_active,
+    TRY_CAST(NULLIF(CREDIT_DAY_OVERDUE,'') AS DECIMAL(12,1))                                AS overdue_days,
+    TRY_CAST(NULLIF(AMT_CREDIT_SUM,'') AS DECIMAL(18,2))                                    AS credit_sum,
+    TRY_CAST(NULLIF(AMT_CREDIT_SUM_DEBT,'') AS DECIMAL(18,2))                               AS debt,
+    CASE 
+		WHEN TRY_CAST(NULLIF(AMT_CREDIT_SUM_DEBT,'') AS DECIMAL(18,2)) < 0 THEN 1 
+		ELSE 0 
+	END                                                                                       AS negative_debt_flag
+INTO silver.bureau
+FROM bronze.bureau;
+
+CREATE CLUSTERED INDEX ix_bureau_customer ON silver.bureau (customer_id);
+
+-- Table 2:- This table shrinks the bureau_balance table. The grain is now one row per loan.
+
+DROP TABLE IF EXISTS silver.bureau_balance_loan;
+
+SELECT
+    TRY_CAST(SK_ID_BUREAU AS INT)                                                          AS bureau_id,
+    COUNT(*)                                                                               AS months_recorded,
+    SUM(CASE 
+			WHEN REPLACE(LTRIM(RTRIM(STATUS)), CHAR(13), '') IN ('1','2','3','4','5')
+            THEN 1 ELSE 0 
+		END)                                                                                   AS late_months
+INTO silver.bureau_balance_loan
+FROM bronze.bureau_balance
+GROUP BY TRY_CAST(SK_ID_BUREAU AS INT);
+
+CREATE CLUSTERED INDEX ix_bbl_bureau ON silver.bureau_balance_loan (bureau_id);
+
+-- Table 3:- This creates customer-level table for ouside loans joining silver.applications ,silver.bureau & silver.bureau_balance
+
+DROP TABLE IF EXISTS silver.bureau_summary;
+
+SELECT
+    a.customer_id,
+    CASE WHEN COUNT(b.bureau_id) > 0 THEN 1 ELSE 0 END                                             AS has_bureau_history,
+    COUNT(b.bureau_id)                                                                             AS outside_loan_count,
+    SUM(CASE 
+            WHEN b.credit_active = 'Active' THEN 1 ELSE 0 
+        END)                                                                                       AS active_credit_count,
+
+    -- first sum credit & debt, divide once, only loans where both amounts are known
+    CAST(
+      SUM(CASE WHEN b.debt IS NOT NULL AND b.credit_sum IS NOT NULL
+               THEN 
+                    CASE WHEN b.debt < 0 THEN 0 ELSE b.debt 
+                    END 
+          END)
+      / NULLIF(SUM(CASE WHEN b.debt IS NOT NULL AND b.credit_sum IS NOT NULL THEN b.credit_sum 
+                    END), 0) AS DECIMAL(18,4))                                                     AS debt_to_credit_ratio,
+
+    -- NULL for no history, 0 or 1 for customers with loans
+    MAX(CASE WHEN b.overdue_days > 0 THEN 1
+             WHEN b.bureau_id IS NOT NULL THEN 0 
+        END)                                                                                       AS has_overdue_loans,
+
+    COUNT(l.bureau_id)                                                                             AS loans_with_balance_count,
+    SUM(l.late_months)                                                                             AS late_months_count,
+    CASE WHEN SUM(l.late_months) IS NULL THEN NULL
+         WHEN SUM(l.late_months) > 0 THEN 1 
+         ELSE 0 
+    END                                                                                            AS ever_late_flag
+INTO silver.bureau_summary
+FROM silver.applications a
+LEFT JOIN silver.bureau b              
+    ON b.customer_id = a.customer_id
+LEFT JOIN silver.bureau_balance_loan l 
+    ON l.bureau_id   = b.bureau_id
+GROUP BY a.customer_id;
+
+/* ======================================================================================================================
+												Validation Check
+====================================================================================================================== */
+
+-- Loan table keeps all rows 
+SELECT COUNT(*) FROM silver.bureau;          -- 1,716,428
+
+-- Balance rolled up: loans = 817,395, months = 27,299,925
+SELECT COUNT(*) AS loans, SUM(months_recorded) AS months 
+FROM silver.bureau_balance_loan;             -- loans = 817,395, months = 27,299,925
+
+-- Grain: one row per customer 
+SELECT COUNT(*), COUNT(DISTINCT customer_id) 
+FROM silver.bureau_summary;                 -- 307511
+
+-- No-history customers 
+SELECT COUNT(*) 
+FROM silver.bureau_summary 
+WHERE has_bureau_history = 0;               -- 44,020
+
+-- Rollup vs direct count 
+SELECT (SELECT SUM(outside_loan_count) 
+        FROM silver.bureau_summary) AS rolled_up,
+       (SELECT COUNT(*) 
+        FROM silver.bureau b
+        JOIN silver.applications a 
+            ON a.customer_id = b.customer_id) AS direct_count;
+
+-- Late months not inflated 
+SELECT (SELECT SUM(late_months_count) 
+        FROM silver.bureau_summary) AS rolled_up,
+       (SELECT SUM(l.late_months) 
+        FROM silver.bureau_balance_loan l
+        JOIN silver.bureau b 
+            ON b.bureau_id = l.bureau_id
+        JOIN silver.applications a 
+            ON a.customer_id = b.customer_id) AS direct_sum;
+
+-- NULL logic: no-history customers must have NULL overdue and NULL late 
+SELECT COUNT(*) 
+FROM silver.bureau_summary
+WHERE has_bureau_history = 0
+  AND (has_overdue_loans IS NOT NULL OR late_months_count IS NOT NULL);   -- 0
+
+-- Grain test: default rate must stay 8.07%
+SELECT COUNT(*) AS total, SUM(a.target_col) AS defaulters,
+       ROUND(100.0 * SUM(a.target_col) / COUNT(*), 2) AS default_pct
+FROM silver.applications a
+JOIN silver.bureau_summary s 
+    ON s.customer_id = a.customer_id;
