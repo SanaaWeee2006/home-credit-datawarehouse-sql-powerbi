@@ -1,0 +1,14 @@
+CREATE DATABASE datawarehose;
+GO
+
+USE HomeCreditDW;
+GO
+
+CREATE SCHEMA bronze;
+GO
+
+CREATE SCHEMA silver;
+GO
+
+CREATE SCHEMA gold;
+GO
