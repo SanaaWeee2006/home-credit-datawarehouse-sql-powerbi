@@ -1,0 +1,138 @@
+/* ======================================================================================================================
+												Silver layer for instalments_payments
+====================================================================================================================== */
+
+-- Table 1:- One row per installment
+--- MAX is used on amount_due, it is assumed that the due amount repeats on each split across row. If SUM is used, count would be doubled.
+--- SUM is used on amount_paid, because split payments add up to full payment.
+--- paid_day uses MAX, because the latest payment date is the day the instalment was fully paid.
+
+DROP TABLE IF EXISTS silver.installments;
+
+SELECT
+    TRY_CAST(SK_ID_PREV AS INT)                                                                             AS prev_id,
+    TRY_CAST(SK_ID_CURR AS INT)                                                                             AS customer_id,
+    TRY_CAST(NUM_INSTALMENT_NUMBER AS DECIMAL(10,1))                                                        AS installment_no,
+    TRY_CAST(NUM_INSTALMENT_VERSION AS DECIMAL(10,1))                                                       AS schedule_version,
+    MAX(TRY_CAST(NULLIF(DAYS_INSTALMENT,'') AS DECIMAL(12,1)))                                              AS due_day,
+    MAX(TRY_CAST(NULLIF(DAYS_ENTRY_PAYMENT,'') AS DECIMAL(12,1)))                                           AS paid_day,
+    MAX(TRY_CAST(NULLIF(AMT_INSTALMENT,'') AS DECIMAL(18,2)))                                               AS amount_due,
+    SUM(TRY_CAST(NULLIF(AMT_PAYMENT,'') AS DECIMAL(18,2)))                                                  AS amount_paid,
+    COUNT(*)                                                                                                AS source_rows
+INTO silver.installments
+FROM bronze.installments_payments
+GROUP BY TRY_CAST(SK_ID_PREV AS INT), TRY_CAST(SK_ID_CURR AS INT),
+         TRY_CAST(NUM_INSTALMENT_NUMBER AS DECIMAL(10,1)),
+         TRY_CAST(NUM_INSTALMENT_VERSION AS DECIMAL(10,1));
+
+CREATE CLUSTERED INDEX ix_inst_customer ON silver.installments (customer_id);
+
+-- Table 2:- Customer-level table
+--- avg_days_late is total late days over total installments
+
+DROP TABLE IF EXISTS silver.installments_summary;
+
+WITH agg AS (
+    SELECT 
+        a.customer_id,
+        COUNT(i.prev_id)                                                                                  AS installments_count,
+        SUM(CASE WHEN i.paid_day IS NOT NULL THEN 1 ELSE 0 END)                                           AS paid_installments_count,
+        SUM(CASE WHEN i.paid_day - i.due_day > 0  THEN 1 ELSE 0 END)                                      AS late_installments_count,
+        SUM(CASE WHEN i.paid_day - i.due_day > 30 THEN 1 ELSE 0 END)                                      AS late_30plus_count,
+        SUM(CASE 
+                WHEN i.paid_day IS NOT NULL AND i.amount_paid < i.amount_due - 1 THEN 1 ELSE 0 
+            END)                                                                                          AS underpaid_installments_count,
+        SUM(CASE 
+                WHEN i.paid_day - i.due_day > 0 THEN i.paid_day - i.due_day ELSE 0 
+            END)                                                                                          AS total_late_days,
+        MAX(CASE 
+                WHEN i.paid_day - i.due_day > 0 THEN i.paid_day - i.due_day ELSE 0 
+            END)                                                                                          AS max_late_raw
+    FROM silver.applications a
+    LEFT JOIN silver.installments i 
+        ON i.customer_id = a.customer_id
+    GROUP BY a.customer_id
+)
+SELECT
+    customer_id,
+    CASE WHEN installments_count > 0 THEN 1 ELSE 0 END                                                   AS has_installment_history,
+    paid_installments_count,
+    late_installments_count,
+    late_30plus_count,
+    underpaid_installments_count,
+    CAST(late_installments_count AS DECIMAL(10,4)) / NULLIF(paid_installments_count, 0)                  AS late_pct,
+    CAST(total_late_days AS DECIMAL(18,2)) / NULLIF(paid_installments_count, 0)                          AS avg_days_late,
+    CASE 
+        WHEN paid_installments_count > 0 THEN max_late_raw 
+    END                                                                                                  AS max_days_late
+INTO silver.installments_summary
+FROM agg;
+
+/* ======================================================================================================================
+												Validation Check
+====================================================================================================================== */
+
+-- 1. Payments conservation check
+SELECT 
+    (SELECT SUM(TRY_CAST(NULLIF(AMT_PAYMENT,'') AS DECIMAL(18,2))) 
+     FROM bronze.installments_payments)                                      AS bronze_paid,    -- 234482890293.03
+    (SELECT SUM(amount_paid) 
+     FROM silver.installments)                                               AS silver_paid;    -- 234482890293.03
+
+-- 2. Source rows conserved 
+SELECT 
+    SUM(source_rows) AS source_rows, 
+    COUNT(*) AS installments 
+FROM silver.installments;                                                                       -- 13605401 , 12951918                                     
+
+-- 3. Is the due amount really repeated? 
+SELECT COUNT(*)
+FROM (
+  SELECT SK_ID_PREV, NUM_INSTALMENT_NUMBER, NUM_INSTALMENT_VERSION
+  FROM bronze.installments_payments
+  GROUP BY SK_ID_PREV, NUM_INSTALMENT_NUMBER, NUM_INSTALMENT_VERSION
+  HAVING COUNT(DISTINCT AMT_INSTALMENT) > 1 OR COUNT(DISTINCT DAYS_INSTALMENT) > 1) x;           -- 0
+
+-- 4. Customer grain 
+SELECT
+    COUNT(*),
+    COUNT(DISTINCT customer_id) 
+FROM silver.installments_summary;                                                                -- 307511, 307511
+
+-- 5. Rollup vs direct count (the two numbers must be equal)
+SELECT 
+    (SELECT SUM(paid_installments_count) 
+     FROM silver.installments_summary)             AS rolled_up,                                 -- 11024044
+    (SELECT COUNT(*) 
+     FROM silver.installments i
+     JOIN silver.applications a 
+        ON a.customer_id = i.customer_id
+     WHERE i.paid_day IS NOT NULL)                 AS direct_count;                              -- 11024044
+
+-- 6. NULL logic: no-history customers must have NULL rates 
+SELECT COUNT(*) 
+FROM silver.installments_summary
+WHERE has_installment_history = 0 AND 
+        (late_pct IS NOT NULL OR avg_days_late IS NOT NULL OR max_days_late IS NOT NULL);        -- 0
+
+-- 7. Grain test 
+SELECT 
+    COUNT(*),                                                                                    -- 307511
+    SUM(a.target_col),                                                                           -- 24825
+    ROUND(100.0 * SUM(a.target_col) / COUNT(*), 2)                                               -- 8.07
+FROM silver.applications a
+JOIN silver.installments_summary s 
+    ON s.customer_id = a.customer_id;       
+
+-- 8. Why do repeats exist? Different schedule versions, or split payments?
+SELECT 
+    SUM(CASE WHEN versions > 1 THEN 1 ELSE 0 END)     AS multi_version,                          -- 89897
+    SUM(CASE WHEN versions = 1 THEN 1 ELSE 0 END)     AS same_version_split                      -- 640737
+FROM (
+    SELECT 
+        SK_ID_PREV, 
+        NUM_INSTALMENT_NUMBER,
+        COUNT(DISTINCT NUM_INSTALMENT_VERSION)        AS versions
+    FROM bronze.installments_payments
+    GROUP BY SK_ID_PREV, NUM_INSTALMENT_NUMBER
+    HAVING COUNT(*) > 1) x;
