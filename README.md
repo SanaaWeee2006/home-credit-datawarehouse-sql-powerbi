@@ -125,3 +125,8 @@ Fact table `fact_loan_application`: one row per loan application (`SK_ID_CURR`),
 
 Star Schema Diagram -
 
+
+---
+## Power BI Dashboard
+Import gold tables into Power BI. 
+11 one-to-many relationships, with single direction.
