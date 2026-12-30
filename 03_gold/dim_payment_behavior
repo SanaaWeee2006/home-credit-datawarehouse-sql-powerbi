@@ -1,0 +1,44 @@
+-- dim_payment_behavior
+
+DROP TABLE IF EXISTS gold.dim_payment_behavior;
+
+CREATE TABLE gold.dim_payment_behavior (
+    payment_behavior_key    TINYINT       PRIMARY KEY,
+    late_group              VARCHAR(30)   NOT NULL,
+    base_size               VARCHAR(10)   NOT NULL
+);
+
+INSERT INTO gold.dim_payment_behavior VALUES
+    (1,'No payment history','n/a'),
+    (2,'Never late','under 10'),
+    (3,'Never late','10-29'),
+    (4,'Never late','30+'),
+    (5,'Up to 25%','under 10'),
+    (6,'Up to 25%','10-29'),
+    (7,'Up to 25%','30+'),
+    (8,'25-50%','under 10'),
+    (9,'25-50%','10-29'),
+    (10,'25-50%','30+'),
+    (11,'Over 50%','under 10'),
+    (12,'Over 50%','10-29'),
+    (13,'Over 50%','30+');
+
+ALTER TABLE gold.dim_payment_behavior 
+ADD late_group_order TINYINT, 
+    base_size_order TINYINT;
+
+UPDATE gold.dim_payment_behavior 
+SET
+  late_group_order = CASE late_group 
+                           WHEN 'Never late' THEN 1 
+                           WHEN 'Up to 25%' THEN 2
+                           WHEN '25-50%' THEN 3 
+                           WHEN 'Over 50%' THEN 4 
+                           ELSE 5
+                     END,
+  base_size_order  = CASE base_size 
+                           WHEN 'under 10' THEN 1 
+                           WHEN '10-29' THEN 2
+                           WHEN '30+' THEN 3 
+                           ELSE 4 
+                     END;
