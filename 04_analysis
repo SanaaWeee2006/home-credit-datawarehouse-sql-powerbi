@@ -1,0 +1,217 @@
+/* ==================================================================================
+								OVERVIEW
+================================================================================== */
+
+-- total customers
+SELECT COUNT(customer_id) AS [Total Customers]
+FROM gold.fact_loan_application;
+
+-- defaulters
+SELECT COUNT(customer_id) AS Defaulters
+FROM gold.fact_loan_application
+WHERE target_col = 1;
+
+-- default rate
+SELECT 
+	ROUND(100.0*SUM(target_col)/COUNT(*),2) AS [Default Rate]
+FROM gold.fact_loan_application;
+
+-- total loan ampunt, avg loan amount
+SELECT
+	ROUND(SUM(loan_amount), 2) AS [Total Loan Amount], 
+	ROUND(AVG(loan_Amount), 2) AS [Average Loan Amount]
+FROM gold.fact_loan_application;
+
+-- default rate per contract type
+SELECT 
+	COUNT(customer_id) AS Customers,
+	SUM(target_col) AS Defaulters
+INTO #temp
+FROM gold.fact_loan_application
+
+
+SELECT 
+	c.contract_type,
+	COUNT(f.customer_id) AS Customers,
+	ROUND(100.0 * SUM(f.target_col) / COUNT(f.customer_id), 2) AS [Default Rate],
+	ROUND(100.0*SUM(f.target_col)/ MAX(t.Defaulters),2) AS [Share of Defaulters]
+FROM gold.fact_loan_application f
+LEFT JOIN gold.dim_contract_type c
+	ON f.contract_type_key = c.contract_type_key
+CROSS JOIN #temp t
+GROUP BY c.contract_type
+ORDER BY [Default Rate] DESC;
+
+-- default rate by age band
+SELECT 
+	a.age_band,
+	COUNT(f.customer_id) AS Customers,
+	ROUND(100.0 * SUM(f.target_col) / COUNT(f.customer_id), 2) AS [Default Rate],
+	ROUND(100.0*SUM(f.target_col)/ MAX(t.Defaulters),2) AS [Share of Defaulters]
+FROM gold.fact_loan_application f
+LEFT JOIN gold.dim_age_band a
+	ON f.age_band_key = a.age_band_key
+CROSS JOIN #temp t
+GROUP BY a.age_band
+ORDER BY [Default Rate] DESC;
+
+-- default rate by income band
+SELECT 
+	i.income_band,
+	COUNT(f.customer_id) AS Customers,
+	ROUND(100.0 * SUM(f.target_col) / COUNT(f.customer_id), 2) AS [Default Rate],
+	ROUND(100.0*SUM(f.target_col)/ MAX(t.Defaulters),2) AS [Share of Defaulters]
+FROM gold.fact_loan_application f
+LEFT JOIN gold.dim_income_band i
+	ON f.income_band_key = i.income_band_key
+CROSS JOIN #temp t
+GROUP BY i.income_band
+ORDER BY [Default Rate] DESC;
+
+-- default rate by income group
+SELECT 
+	ig.income_group,
+	COUNT(f.customer_id) AS Customers,
+	SUM(f.target_col) AS Defaulters,
+	ROUND(100.0 * SUM(f.target_col) / COUNT(f.customer_id), 2) AS [Default Rate],
+	ROUND(100.0*SUM(f.target_col)/ MAX(t.Defaulters),2) AS [Share of Defaulters]
+FROM gold.fact_loan_application f
+LEFT JOIN gold.dim_income_group ig
+	ON f.income_group_key = ig.income_group_key
+CROSS JOIN #temp t
+GROUP BY ig.income_group
+ORDER BY [Default Rate] DESC;
+
+SELECT 
+	ig.income_group,
+	ib.income_band,
+	COUNT(f.customer_id) AS Customers,
+	SUM(f.target_col) AS Defaulters,
+	ROUND(100.0 * SUM(f.target_col) / COUNT(f.customer_id), 2) AS [Default Rate],
+	ROUND(100.0*SUM(f.target_col)/ MAX(t.Defaulters),2) AS [Share of Defaulters]
+FROM gold.fact_loan_application f
+LEFT JOIN gold.dim_income_group ig
+	ON f.income_group_key = ig.income_group_key
+LEFT JOIN gold.dim_income_band ib
+	ON f.income_band_key = ib.income_band_key
+CROSS JOIN #temp t
+GROUP BY ig.income_group, ib.income_band
+ORDER BY ig.income_group, ib.income_band;
+
+/* ==================================================================================
+								WHO ARE DEFAULTERS ?
+================================================================================== */
+-- default rate by loan burden
+SELECT 
+	l.loan_burden,
+	COUNT(f.customer_id) AS Customers,
+	SUM(f.target_col) AS Defaulters,
+	ROUND(100.0 * SUM(f.target_col) / COUNT(f.customer_id), 2) AS [Default Rate],
+	ROUND(100.0*SUM(f.target_col)/ MAX(t.Defaulters),2) AS [Share of Defaulters]
+FROM gold.fact_loan_application f
+LEFT JOIN gold.dim_loan_burden l
+	ON f.loan_burden_key = l.loan_burden_key
+CROSS JOIN #temp t
+GROUP BY l.loan_burden
+ORDER BY [Default Rate] DESC;
+
+-- default rate by education
+SELECT 
+	e.education,
+	COUNT(f.customer_id) AS Customers,
+	SUM(f.target_col) AS Defaulters,
+	ROUND(100.0 * SUM(f.target_col) / COUNT(f.customer_id), 2) AS [Default Rate],
+	ROUND(100.0*SUM(f.target_col)/ MAX(t.Defaulters),2) AS [Share of Defaulters]
+FROM gold.fact_loan_application f
+LEFT JOIN gold.dim_education e
+	ON f.education_key = e.education_key
+CROSS JOIN #temp t
+GROUP BY e.education
+ORDER BY [Default Rate] DESC;
+
+-- default rate by income band
+SELECT 
+	ib.income_band,
+	COUNT(f.customer_id) AS Customers,
+	SUM(f.target_col) AS Defaulters,
+	ROUND(100.0 * SUM(f.target_col) / COUNT(f.customer_id), 2) AS [Default Rate],
+	ROUND(100.0*SUM(f.target_col)/ MAX(t.Defaulters),2) AS [Share of Defaulters]
+FROM gold.fact_loan_application f
+LEFT JOIN gold.dim_income_band ib
+	ON f.income_band_key = ib.income_band_key
+CROSS JOIN #temp t
+GROUP BY ib.income_band
+ORDER BY [Default Rate] DESC;
+
+-- default rate by occupation
+SELECT 
+	o.occupation,
+	COUNT(f.customer_id) AS Customers,
+	SUM(f.target_col) AS Defaulters,
+	ROUND(100.0 * SUM(f.target_col) / COUNT(f.customer_id), 2) AS [Default Rate],
+	ROUND(100.0*SUM(f.target_col)/ MAX(t.Defaulters),2) AS [Share of Defaulters]
+FROM gold.fact_loan_application f
+LEFT JOIN gold.dim_occupation o
+	ON f.occupation_key = o.occupation_key
+CROSS JOIN #temp t
+GROUP BY o.occupation
+ORDER BY [Default Rate] DESC;
+
+/* ===================================================================================
+					   HISTORICAL APPLICATONS & LOAN STATUS
+=================================================================================== */
+
+-- default rate by bureau history
+SELECT 
+	b.bureau_history,
+	COUNT(f.customer_id) AS Customers,
+	SUM(f.target_col) AS Defaulters,
+	ROUND(100.0 * SUM(f.target_col) / COUNT(f.customer_id), 2) AS [Default Rate],
+	ROUND(100.0*SUM(f.target_col)/ MAX(t.Defaulters),2) AS [Share of Defaulters]
+FROM gold.fact_loan_application f
+LEFT JOIN gold.dim_bureau_history b
+	ON f.bureau_history_key = b.bureau_history_key
+CROSS JOIN #temp t
+GROUP BY b.bureau_history
+ORDER BY [Default Rate] DESC;
+
+-- default rate by previous history
+SELECT 
+	p.prev_history,
+	COUNT(f.customer_id) AS Customers,
+	SUM(f.target_col) AS Defaulters,
+	ROUND(100.0 * SUM(f.target_col) / COUNT(f.customer_id), 2) AS [Default Rate],
+	ROUND(100.0*SUM(f.target_col)/ MAX(t.Defaulters),2) AS [Share of Defaulters]
+FROM gold.fact_loan_application f
+LEFT JOIN gold.dim_prev_history p
+	ON f.prev_history_key = p.prev_history_key
+CROSS JOIN #temp t
+GROUP BY p.prev_history
+ORDER BY [Default Rate] DESC;
+
+-- default rate by overdue status
+SELECT 
+	os.overdue_status,
+	COUNT(f.customer_id) AS Customers,
+	SUM(f.target_col) AS Defaulters,
+	ROUND(100.0 * SUM(f.target_col) / COUNT(f.customer_id), 2) AS [Default Rate],
+	ROUND(100.0*SUM(f.target_col)/ MAX(t.Defaulters),2) AS [Share of Defaulters]
+FROM gold.fact_loan_application f
+LEFT JOIN gold.dim_overdue_status os
+	ON f.overdue_status_key = os.overdue_status_key
+CROSS JOIN #temp t
+GROUP BY os.overdue_status
+ORDER BY [Default Rate] DESC;
+
+-- late group matrix
+SELECT 
+    pb.late_group, 
+    pb.base_size, 
+    COUNT(*) AS customers,
+	SUM(f.target_col) AS Defaulters,
+    ROUND(100.0*SUM(f.target_col)/COUNT(*),2) AS [Default Rate]
+FROM gold.fact_loan_application f
+JOIN gold.dim_payment_behavior pb 
+    ON pb.payment_behavior_key = f.payment_behavior_key
+GROUP BY pb.late_group, pb.base_size, pb.payment_behavior_key
+ORDER BY pb.payment_behavior_key;
