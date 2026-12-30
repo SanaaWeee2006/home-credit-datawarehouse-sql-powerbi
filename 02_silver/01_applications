@@ -1,0 +1,80 @@
+/* =================================================================================================================
+											                  	Silver Layer for applications
+================================================================================================================= */
+
+SELECT
+    TRY_CAST(SK_ID_CURR AS INT)                                                AS customer_id,
+    TRY_CAST(TARGET AS TINYINT)                                                AS target_col,
+    NAME_CONTRACT_TYPE                                                         AS contract_type,
+    NULLIF(NULLIF(CODE_GENDER,'XNA'),'')                                       AS gender,
+    FLAG_OWN_CAR                                                               AS owns_car,
+    FLAG_OWN_REALTY                                                            AS owns_realty,
+    TRY_CAST(NULLIF(CNT_CHILDREN,'') AS INT)                                   AS children_count,
+    TRY_CAST(NULLIF(AMT_INCOME_TOTAL,'') AS DECIMAL(18,2))                     AS income,
+    TRY_CAST(NULLIF(AMT_CREDIT,'') AS DECIMAL(18,2))                           AS loan_amount,
+    TRY_CAST(NULLIF(AMT_ANNUITY,'') AS DECIMAL(18,2))                          AS annuity,
+    TRY_CAST(NULLIF(AMT_GOODS_PRICE,'') AS DECIMAL(18,2))                      AS goods_price,
+    NULLIF(NAME_INCOME_TYPE,'')                                                AS income_type,
+    NULLIF(NAME_EDUCATION_TYPE,'')                                             AS education,
+    NULLIF(NAME_FAMILY_STATUS,'')                                              AS family_status,
+    NULLIF(NAME_HOUSING_TYPE,'')                                               AS housing_type,
+    NULLIF(OCCUPATION_TYPE,'')                                                 AS occupation,
+    NULLIF(NULLIF(ORGANIZATION_TYPE,'XNA'),'')                                 AS organization_type,
+    ROUND(-TRY_CAST(NULLIF(DAYS_BIRTH,'') AS DECIMAL(10,2)) / 365.25, 1)       AS age_years,
+
+    CASE 
+        WHEN DAYS_EMPLOYED = '365243' THEN NULL
+        ELSE ROUND(-TRY_CAST(NULLIF(DAYS_EMPLOYED,'') AS DECIMAL(10,2)) / 365.25, 1)
+    END                                                                        AS years_employed,
+
+    CASE 
+        WHEN DAYS_EMPLOYED = '365243' THEN 1 ELSE 0 END                        AS no_employment_flag,
+
+    TRY_CAST(NULLIF(OWN_CAR_AGE,'') AS DECIMAL(5,1))                           AS car_age,
+    TRY_CAST(NULLIF(EXT_SOURCE_2,'') AS DECIMAL(10,6))                         AS ext_score_2
+
+INTO silver.applications
+FROM bronze.applications;
+
+
+UPDATE silver.applications SET
+    credit_income_ratio = loan_amount / NULLIF(income, 0),
+    age_band = CASE WHEN age_years < 25 THEN '20-24'
+                    WHEN age_years < 35 THEN '25-34'
+                    WHEN age_years < 45 THEN '35-44'
+                    WHEN age_years < 55 THEN '45-54'
+                    WHEN age_years < 65 THEN '55-64'
+                    ELSE '65+' END,
+    income_band = CASE WHEN income IS NULL THEN 'Unknown'
+                       WHEN income < 100000 THEN 'Low (<100k)'
+                       WHEN income < 200000 THEN 'Mid (100k-200k)'
+                       WHEN income < 300000 THEN 'High (200k-300k)'
+                       ELSE 'Very high (300k+)' END;
+
+
+/* ============================================================================================================
+                        												Validation Check
+============================================================================================================ */
+
+SELECT DISTINCT gender FROM silver.applications;
+
+SELECT COUNT(*)                           AS total_rows,           -- 307,511
+       COUNT(DISTINCT customer_id)        AS unique_ids,           -- 307,511
+       SUM(target_col)                    AS defaulters,           -- 24,825
+       MIN(age_years)                     AS min_age,              -- about 20
+       MAX(age_years)                     AS max_age,              -- about 69
+       MAX(years_employed)                AS max_years_employed,   -- about 49
+       SUM(is_pensioner_flag)             AS placeholder_rows      -- about 55,374
+FROM silver.applications;
+
+-- employed longer than they could have worked 
+SELECT COUNT(*) FROM silver.applications
+WHERE years_employed > age_years - 14;                             -- 0
+
+-- Pensioner flag vs income type 
+SELECT income_type, 
+    COUNT(*) AS rows_total, 
+    SUM(is_pensioner_flag) AS flagged
+FROM silver.applications 
+GROUP BY income_type 
+ORDER BY rows_total DESC;
