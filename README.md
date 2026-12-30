@@ -1,14 +1,29 @@
 # Loan Default Risk Analysis
+
 ---
 ## Business Problem 
+
+A consumer lender gives loans to people with little or no credit history. About 8.07% of borrowers (24,825 of 307,511) had payment trouble. The lender carries two risks:
+Lending to the wrong people causes losses.
+Rejecting good people loses revenue.
+
+**Goal:** Find which customer groups are riskier or safer
+
+---
+## Business Questions 
+
+1. Which income, age, job and education groups default most?
+2. Do customers with past loans default less than first-time borrowers?
+3. Does loan size compared to income affect default?
+4. Do late installment payments in the past warn of default now?
+5. Are earlier refusals linked to default after later approval?
 
 ---
 ## Dataset Overview
 
 link: 
 
-- Raw data:
-
+- Raw data / Bronze Layer row counts (matched to source files):
      | tables | rows | columns |
      | --- | --- | --- |
      | applications | 3,07,511 | 122 |
@@ -20,8 +35,42 @@ link:
 - Data Grain:
      | tables | One row represents |
      | --- | --- |
-     | applications | One row represents one loan by one customer. (Unique ID for each customer) |
-     | bureau | One row represents one outside load of one customer. One customer can have many rows. |
-     | bureau_balance | One row represents one month of status for one outside loan. Many rows per outside loan. Many more per customer. |
-     | installments_payments | One row represents one installment payment of one earlier loan. Many rows per earlier loan. |
-     | previous_application | One row represents one earlier application at the bank. One customer can have many previous application. |
+     | applications | one loan by one customer. (307,511 rows, unique `SK_ID_CURR`) |
+     | bureau | one outside load of one customer. One customer can have many rows. |
+     | bureau_balance | one month of status for one outside loan. Many rows per outside loan. Many more per customer. |
+     | installments_payments | one installment payment of one earlier loan. Many rows per earlier loan. |
+     | previous_application | one earlier application at the bank. One customer can have many previous application. |
+
+---
+## Architecture
+
+| Layer | Schema | What is holds |
+| --- | --- | --- |
+| Bronze | `bronze` | Raw CSVs loaded as text. Nothing changed. Duplicates kept. |
+| Silver | `silver` | Typed, cleaned data. Detail tables rolled up to one row per customer. |
+| Gold |  `gold` | Star schema: 1 fact table + 11 small dimensions. This layer is ready for Power BI. |
+
+**Rules:**
+- All cleaning is done in SQL. Power Query was not used for transformation.
+- Bronze columns are all `VARCHAR`, so a bad value cannot fail the load. Casting happens in silver.
+- Every rollup was validated in SQL.
+
+---
+## Data Cleaning
+
+### *Cleaning Rules:*
+| Issue | Rows | Fix | Reason | 
+| --- | --- | --- | --- |
+| `DAYS_EMPLOYED = 365243` placeholder | 55,374 |	Set to NULL, add `no_employment_flag` |	Not a real value. Flag kept because the group has its own default pattern. |
+| Same placeholder is not only pensioners | 55,352 pensioners & 22 unemployed | Flag named `no_employment_flag`, not "pensioner" |	10 pensioners have a real employment value. |
+| `XNA` in gender | 4 | NULL | Missing. |
+| `XNA` in organization type | NULL | Missing. |	
+| Empty text cells | many | `NULLIF(col,'')` before every cast |	`TRY_CAST('' AS INT)` returns 0, not NULL. |
+| Negative days (days before application) |	all `DAYS_*`	Converted to positive age/years |	Easier to read. |
+| `365243` in previous_application date columns |	5 columns | NULL; drawing placeholder kept as a flag | Mostly means "never happened" (56% of rows for first drawing). |
+| `XAP` / `XNA` in status, reject reason, client type | various | NULL | Not applicable or unknown. |
+| Negative bureau debt |	8,418 | Kept raw, flagged, counted as 0 in the ratio |	Probably overpayment. |
+| Empty bureau debt | 257,669 | Kept NULL | Unknown, not zero. |
+| Split installment payments |	653,483 rows merged	| Sum payments, max due amount, per installment | Prevents false underpayment. |
+| Unpaid installments | 2,905 | Excluded from lateness	| No payment date. |
+
