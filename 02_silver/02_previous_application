@@ -1,0 +1,145 @@
+/* ======================================================================================================================
+										                		Silver Layer for previous_applications
+====================================================================================================================== */
+
+-- Table 1:- This query would create a row-level table where 1 row = 1 past application (same grain as bronze.previous_application) 
+
+DROP TABLE IF EXISTS silver.previous_application;
+
+-- more than 20 columns have more than than 50% missing values and donot serve the analysis purpose. Hence, dropped.
+-- XAP, XNA becomes NULL in reject reason, client type. XAP, XNA means an approved loan has no reject reason.
+-- created index on customer_id, the next step groups 1.6M rows by customer, and this makes it much faster.
+
+SELECT
+    TRY_CAST(SK_ID_PREV AS INT)                                                                       AS prev_id,
+    TRY_CAST(SK_ID_CURR AS INT)                                                                       AS customer_id,
+    NULLIF(NAME_CONTRACT_TYPE,'')                                                                     AS prev_contract_type,
+    NULLIF(NULLIF(NAME_CONTRACT_STATUS,''),'XNA')                                                     AS contract_status,
+    NULLIF(NULLIF(NULLIF(CODE_REJECT_REASON,''),'XAP'),'XNA')                                         AS reject_reason,
+    NULLIF(NULLIF(NAME_CLIENT_TYPE,''),'XNA')                                                         AS client_type,
+    TRY_CAST(NULLIF(AMT_APPLICATION,'') AS DECIMAL(18,2))                                             AS amount_applied,
+    TRY_CAST(NULLIF(AMT_CREDIT,'') AS DECIMAL(18,2))                                                  AS amount_credit,
+    TRY_CAST(NULLIF(AMT_ANNUITY,'') AS DECIMAL(18,2))                                                 AS annuity,
+
+    -- days before the current application, as positive numbers
+    -TRY_CAST(NULLIF(DAYS_DECISION,'') AS INT)                                                        AS decision_days_ago,
+
+    -- 365243 becomes NULL
+    CASE 
+        WHEN TRY_CAST(NULLIF(DAYS_FIRST_DRAWING,'') AS DECIMAL(12,1)) = 365243.0 THEN NULL
+        ELSE -TRY_CAST(NULLIF(DAYS_FIRST_DRAWING,'') AS DECIMAL(12,1)) 
+    END                                                                                               AS first_drawing_days_ago,
+
+    CASE 
+        WHEN TRY_CAST(NULLIF(DAYS_FIRST_DRAWING,'') AS DECIMAL(12,1)) = 365243 THEN 1 
+        ELSE 0 
+    END                                                                                               AS drawing_placeholder_flag,
+
+    CASE 
+        WHEN TRY_CAST(NULLIF(DAYS_FIRST_DUE,'') AS DECIMAL(12,1)) = 365243 THEN NULL
+        ELSE -TRY_CAST(NULLIF(DAYS_FIRST_DUE,'') AS DECIMAL(12,1)) 
+    END                                                                                               AS first_due_days_ago,
+
+    CASE 
+        WHEN TRY_CAST(NULLIF(DAYS_LAST_DUE_1ST_VERSION,'') AS DECIMAL(12,1)) = 365243 THEN NULL
+        ELSE -TRY_CAST(NULLIF(DAYS_LAST_DUE_1ST_VERSION,'') AS DECIMAL(12,1)) 
+    END                                                                                               AS last_due_v1_days_ago,
+
+    CASE 
+        WHEN TRY_CAST(NULLIF(DAYS_LAST_DUE,'') AS DECIMAL(12,1)) = 365243 THEN NULL
+        ELSE -TRY_CAST(NULLIF(DAYS_LAST_DUE,'') AS DECIMAL(12,1)) 
+    END                                                                                               AS last_due_days_ago,
+
+    CASE
+        WHEN TRY_CAST(NULLIF(DAYS_TERMINATION,'') AS DECIMAL(12,1)) = 365243 THEN NULL
+        ELSE -TRY_CAST(NULLIF(DAYS_TERMINATION,'') AS DECIMAL(12,1))
+    END                                                                                               AS termination_days_ago
+INTO silver.previous_application
+FROM bronze.previous_application;
+
+-- index on customer_id
+CREATE CLUSTERED INDEX ix_prev_customer ON silver.previous_application (customer_id);
+
+-- Table 2:- This query will create table one row per customer, counting previous applications, approved/ refused/ canceled/ unused loans 
+
+-- all 3,07,511 customers from silver.applications stay, customers with ni application history will have pre_app_count = 0 & has_prev_history = 0
+-- last_decision_days_ago is the most recent decision, this avoids same-day tie problem
+-- a customer with refused application is ever_refused = 1
+
+DROP TABLE IF EXISTS silver.prev_summary;
+
+SELECT
+    a.customer_id,
+    COUNT(p.prev_id)                                                                               AS prev_app_count,
+    SUM(CASE WHEN p.contract_status = 'Approved'     THEN 1 ELSE 0 END)                            AS prev_approved_count,
+    SUM(CASE WHEN p.contract_status = 'Refused'      THEN 1 ELSE 0 END)                            AS prev_refused_count,
+    SUM(CASE WHEN p.contract_status = 'Canceled'     THEN 1 ELSE 0 END)                            AS prev_canceled_count,
+    SUM(CASE WHEN p.contract_status = 'Unused offer' THEN 1 ELSE 0 END)                            AS prev_unused_count,
+
+    CAST(SUM(CASE 
+                 WHEN p.contract_status = 'Refused' THEN 1 ELSE 0 END) AS DECIMAL(10,4))
+        / NULLIF(COUNT(p.prev_id), 0)                                                              AS prev_refused_pct,
+
+    CASE WHEN SUM(CASE 
+                     WHEN p.contract_status = 'Refused'  THEN 1 ELSE 0 END) > 0 THEN 1 
+                     ELSE 0 
+                  END                                                                              AS ever_refused_flag,
+
+    CASE WHEN SUM(CASE 
+                     WHEN p.contract_status = 'Approved' THEN 1 ELSE 0 END) > 0 THEN 1 
+                     ELSE 0 
+                  END                                                                              AS ever_approved_flag,
+
+    MIN(p.decision_days_ago)                                                                       AS last_decision_days_ago,
+    CASE 
+        WHEN COUNT(p.prev_id) > 0 THEN 1 
+        ELSE 0 
+    END                                                                                            AS has_prev_history
+
+INTO silver.prev_summary
+FROM silver.applications a
+LEFT JOIN silver.previous_application p
+    ON p.customer_id = a.customer_id
+GROUP BY a.customer_id;
+
+/* ======================================================================================================================
+												Validation Check
+====================================================================================================================== */
+
+-- total rows in silver.previous_application
+SELECT COUNT(*) FROM silver.previous_application;   -- 16,70,214
+
+-- checking grain : 1 row per customer
+SELECT COUNT(*), COUNT(DISTINCT customer_id) FROM silver.prev_summary;      -- 3,07,511
+
+-- customers with no history
+SELECT COUNT(*) FROM silver.prev_summary WHERE has_prev_history = 0;     -- 16,454
+
+-- checking for inflated rows
+SELECT 
+    (SELECT SUM(prev_app_count) 
+    FROM silver.prev_summary) AS rolled_up,
+       (SELECT COUNT(*) 
+       FROM silver.previous_application p
+       JOIN silver.applications a 
+                ON a.customer_id = p.customer_id) AS direct_count;    -- 14,13,701
+
+-- four statuses should add up to previous applications count
+SELECT * FROM silver.prev_summary
+WHERE prev_approved_count + prev_refused_count + prev_canceled_count + prev_unused_count
+      <> prev_app_count;
+
+-- bad dates
+SELECT SUM(CASE 
+                WHEN first_drawing_days_ago < -100000 THEN 1 
+                ELSE 0 
+           END) AS bad_dates
+FROM silver.previous_application;
+
+-- check for default rate. This should be equal to the default rate in bronze table
+SELECT COUNT(*) AS total, 
+       SUM(a.target_col) AS defaulters,
+       ROUND(100.0 * SUM(a.target_col) / COUNT(*), 2) AS default_pct
+FROM silver.applications a
+JOIN silver.prev_summary s 
+    ON s.customer_id = a.customer_id;
