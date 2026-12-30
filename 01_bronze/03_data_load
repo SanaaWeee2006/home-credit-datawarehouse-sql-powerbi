@@ -1,0 +1,82 @@
+/* ====================================================================
+                  Insert raw data into bronze tables
+==================================================================== */
+
+PRINT '>> Truncating Table: bronze.bureau';
+TRUNCATE TABLE bronze.bureau
+
+PRINT '>> Inserting Data Into: bronze.bureau';
+BULK INSERT bronze.bureau
+FROM '.......................\dataset\bureau.csv'
+WITH (
+    FORMAT = 'CSV',
+    FIELDQUOTE = '"',
+    FIRSTROW = 2,
+    FIELDTERMINATOR = ',',
+    ROWTERMINATOR = '0x0a',
+    TABLOCK
+);
+
+
+PRINT '>> Truncating Table: bronze.bureau_balance';
+TRUNCATE TABLE bronze.bureau_balance
+
+PRINT '>> Inserting Data Into: bronze.bureau_balance';
+BULK INSERT bronze.bureau_balance
+FROM '.......................\dataset\bureau_balance.csv'
+WITH (
+    FORMAT = 'CSV',
+    FIELDQUOTE = '"',
+    FIRSTROW = 2,
+    FIELDTERMINATOR = ',',
+    ROWTERMINATOR = '0x0a',
+    TABLOCK
+);
+
+
+PRINT '>> Truncating Table: bronze.previous_application';
+TRUNCATE TABLE bronze.previous_application
+
+PRINT '>> Inserting Data Into: bronze.previous_application';
+BULK INSERT bronze.previous_application
+FROM '.......................\dataset\previous_application.csv'
+WITH (
+    FORMAT = 'CSV',
+    FIELDQUOTE = '"',
+    FIRSTROW = 2,
+    FIELDTERMINATOR = ',',
+    ROWTERMINATOR = '0x0a',
+    TABLOCK
+);
+
+
+PRINT '>> Truncating Table: bronze.installments_payments';
+TRUNCATE TABLE bronze.installments_payments
+
+PRINT '>> Inserting Data Into: bronze.installments_payments';
+BULK INSERT bronze.installments_payments
+FROM '.......................\dataset\installments_payments.csv'
+WITH (
+    FORMAT = 'CSV',
+    FIELDQUOTE = '"',
+    FIRSTROW = 2,
+    FIELDTERMINATOR = ',',
+    ROWTERMINATOR = '0x0a',
+    TABLOCK
+);
+
+
+PRINT '>> Truncating Table: bronze.applications';
+TRUNCATE TABLE bronze.applications
+
+PRINT '>> Inserting Data Into: bronze.applications';
+BULK INSERT bronze.applications
+FROM '.......................\dataset\application_train.csv'
+WITH (
+    FORMAT = 'CSV',
+    FIELDQUOTE = '"',
+    FIRSTROW = 2,
+    FIELDTERMINATOR = ',',
+    ROWTERMINATOR = '0x0a',
+    TABLOCK
+);
