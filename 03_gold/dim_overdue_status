@@ -1,0 +1,11 @@
+DROP TABLE IF EXISTS gold.dim_overdue_status;
+
+CREATE TABLE gold.dim_overdue_status (
+    overdue_status_key     TINYINT       PRIMARY KEY, 
+    overdue_status         VARCHAR(30)   NOT NULL
+);
+
+INSERT INTO gold.dim_overdue_status VALUES
+    (1,'No bureau loans'),
+    (2,'Not overdue'),
+    (3,'Overdue elsewhere');
