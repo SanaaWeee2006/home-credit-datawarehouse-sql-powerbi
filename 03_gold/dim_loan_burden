@@ -1,0 +1,15 @@
+-- dim_loan_burden
+
+DROP TABLE IF EXISTS gold.dim_loan_burden;
+
+CREATE TABLE gold.dim_loan_burden (
+    loan_burden_key          TINYINT       PRIMARY KEY, 
+    loan_burden              VARCHAR(20)   NOT NULL
+);
+
+INSERT INTO gold.dim_loan_burden VALUES
+    (1,'Under 2x'),
+    (2,'2-3x'),
+    (3,'3-4x'),
+    (4,'4-6x'),
+    (5,'6x+');
