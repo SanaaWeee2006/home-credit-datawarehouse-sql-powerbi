@@ -290,7 +290,7 @@ Share of Defaulters = DIVIDE ( [Defaulters], CALCULATE ( [Defaulters], ALLSELECT
 ## Recommendations
 
 | Group | Customers | Default rate | Share of all defaulters | Action |
-|---|---|---|---|---|---|
+|---|---|---|---|---|
 | Late on more than 50% of installments | 6,687 | 15.43% | 4.16% | Tighter terms or manual review | 
 | Overdue on a loan elsewhere | 3,397 | 15.90% | 2.18% | Review before approval | 
 | Low-skill Laborers | 2,093 | 17.15% | 1.45% | Manual review | 
