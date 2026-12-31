@@ -1,5 +1,6 @@
 # Loan Default Risk Analysis
 
+A project on SQL Server and Power BI. It uses a medallion architecture datawarehouse (bronze, silver and gold layer), a star schema, and a 4-page dashboard. The data has more than 44 million rows across 5 tables.
 ---
 ## Business Problem 
 
@@ -21,7 +22,7 @@ Rejecting good people loses revenue.
 ---
 ## Dataset Overview
 
-link: 
+link: https://www.kaggle.com/competitions/home-credit-default-risk/data
 
 - Raw data / Bronze Layer row counts (matched to source files):
      | tables | rows | columns |
