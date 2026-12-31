@@ -123,10 +123,41 @@ Fact table `fact_loan_application`: one row per loan application (`SK_ID_CURR`),
 - Summary table numbers sit in the fact table. Their labels sits in small dimensions.
 - No date dimensions are there because data does not have dates.
 
+---
+## Power BI Dashboard
+
+- Gold tables imported in Power BI, cleaning and transformation was done in SQL & no Power Query transformation was applied.
+- 11 one-to0many relationships with single direction.
+
 Star Schema Diagram -
 
 
+| Page | Purpose |
+| --- | --- |
+| 1. Overview | Customers, defaulters, default rate, average loan. Default by contract type and age band. |
+| 2. Who defaults? | Occupation, income band, loan burden. |
+| 3. History & Loan status | Late group × base size matrix, previous history, overdue status. |
+| 4. Recommendations | Action table, share of defaulters by late group. |
+
+Key Measures:
+```dax
+Customers           = COUNTROWS ( fact_loan_application )
+Defaulters          = SUM ( fact_loan_application[target] )
+Default Rate        = DIVIDE ( [Defaulters], [Customers] )
+Share of Defaulters = DIVIDE ( [Defaulters], CALCULATE ( [Defaulters], ALLSELECTED () ) )
+```
+
+
+
 ---
-## Power BI Dashboard
-Import gold tables into Power BI. 
-11 one-to-many relationships, with single direction.
+## Findings 
+
+1. Late Payments
+   | Group | Customers |	Default rate |
+   | --- | --- | --- |
+   | Never late | 136,636 | 6.80% |
+   | Up to 25%	| 124,281 | 8.68% |
+   | 25-50% | 24,031 | 11.49% |
+   | Over 50%	| 6,687 |	15.43% |
+   
+- 
