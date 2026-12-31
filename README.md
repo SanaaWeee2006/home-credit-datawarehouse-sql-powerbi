@@ -153,11 +153,27 @@ Share of Defaulters = DIVIDE ( [Defaulters], CALCULATE ( [Defaulters], ALLSELECT
 ## Findings 
 
 1. Late Payments
-   | Group | Customers |	Default rate |
+-  | Group | Customers |	Default rate |
    | --- | --- | --- |
    | Never late | 136,636 | 6.80% |
    | Up to 25%	| 124,281 | 8.68% |
    | 25-50% | 24,031 | 11.49% |
    | Over 50%	| 6,687 |	15.43% |
    
-- 
+-  | Group | Base Sie | Customers | Defaulters | Default Rate |
+   | --- | --- | --- | --- | --- |
+   | No payment history | n/a | 15876 |	950 | 5.98% |
+   | Never late | under 10 | 39836 | 3226 | 8.10% |
+   | Never late | 10-29 | 68133 | 4638 | 6.81% |
+   | Never late | 30+ | 28667	| 1428 | 4.980% |
+   | Up to 25% | under 10 | 4711 |	606 | 12.86% |
+   | Up to 25% | 10-29 | 38851 | 3890 | 10.01% |
+   | Up to 25% | 30+ | 80719 | 6295 | 7.80% |
+   | 25-50% | under 10 |	2295 | 368 | 16.03% |
+   | 25-50% | 10-29	| 11174 | 1366	| 12.22% |
+   | 25-50% | 30+ |	10562 | 1026 | 9.71% |
+   | Over 50% | under 10 | 1135 | 198 |	17.44% |
+   | Over 50% | 10-29 |	4013 | 641 | 15.97% |
+   | Over 50% | 30+ | 1539 | 193 | 12.54% | 
+
+ - 
