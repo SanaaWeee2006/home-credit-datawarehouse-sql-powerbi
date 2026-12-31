@@ -177,3 +177,27 @@ Share of Defaulters = DIVIDE ( [Defaulters], CALCULATE ( [Defaulters], ALLSELECT
    | Over 50% | 30+ | 1539 | 193 | 12.54% | 
 
  - 
+
+2. Past History
+- | Group | Customers | Defaulters | Default Rate |
+  | --- | --- | --- | --- |
+  | Ever refused | 100294 | 10352 | 10.32% |
+  | Never refused | 190763 | 13493 | 7.07% |
+  | No history	| 16454 | 980 | 5.96% |
+
+- | Group | Customers | Defaulters | Default Rate |
+  | --- | --- | --- | --- |
+  | No bureau loans | 44020 | 4457 | 10.12% 
+  | Loans, late months | 31052 | 3092 | 9.96% |
+  | Loans, no monthly records | 171260 | 12858 | 7.51% |
+  | Loans, never late | 61179 | 4418 | 7.22% |
+
+3. Customer Profile
+
+
+
+4. Loan Size vs Income
+
+
+---
+## Recommendations
