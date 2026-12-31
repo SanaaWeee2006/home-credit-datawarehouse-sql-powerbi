@@ -258,8 +258,8 @@ Share of Defaulters = DIVIDE ( [Defaulters], CALCULATE ( [Defaulters], ALLSELECT
 
   - **Education:** higher education 5.36% (74,863 customers) against secondary education 8.94% (2,18,391).
 
-- | Age Band | Customers | Defaulters | Default Rate | 
-  | --- | --- | --- | --- |
+- | Age Band | Customers | Default Rate | 
+  | --- | --- | --- | 
   | 20-24	| 11,993	| 12.35% |
   | 25-34 | 72,267 | 10.68% |
   | 35-44	| 84,310	| 8.40% |
@@ -289,7 +289,7 @@ Share of Defaulters = DIVIDE ( [Defaulters], CALCULATE ( [Defaulters], ALLSELECT
 ---
 ## Recommendations
 
-| Group | Customers | Default rate | Share of all defaulters | What to do | How sure |
+| Group | Customers | Default rate | Share of all defaulters | Action |
 |---|---|---|---|---|---|
 | Late on more than 50% of installments | 6,687 | 15.43% | 4.16% | Tighter terms or manual review | 
 | Overdue on a loan elsewhere | 3,397 | 15.90% | 2.18% | Review before approval | 
