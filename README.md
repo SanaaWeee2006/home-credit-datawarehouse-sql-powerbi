@@ -315,3 +315,21 @@ Avg Loan Amount     = AVERAGE(fact_loan_application[loan_amount])
 - **Be careful with "safe" groups.** We can only see customers who were approved. We cannot see people who were refused and never approved. So "approve more" is not proven. "Faster approval with a limit" is the safe version.
 - **Do not trust a short clean record.** Never late with under 10 installments defaults at the average rate.
 - **No single rule catches most defaulters.** The three riskiest small groups hold only about 7.8% of defaulters together (4.16% + 2.18% + 1.45%). These rules help sort risk, but they are not enough alone.
+
+---
+## Tools
+
+SQL Server, Power BI Desktop, DAX.
+
+---
+## Repository structure
+
+```
+/scripts        (sql scripts for bronze, silver, gold layer)
+/powerbi        (.pbix file & dashboard screenshots & data model)
+/analysis       (questions & answers)
+README.md
+```
+
+---
+*Author: [Sana Perween] · [LinkedIn](www.linkedin.com/in/30sana) · [Email](per.sana.21@gmail.com)*
