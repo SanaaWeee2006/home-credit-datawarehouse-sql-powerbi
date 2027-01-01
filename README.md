@@ -155,15 +155,15 @@ Customers           = COUNTROWS ( fact_loan_application )
 Defaulters          = SUM ( fact_loan_application[target] )
 Default Rate        = DIVIDE ( [Defaulters], [Customers] )
 Share of Defaulters = DIVIDE ( [Defaulters], CALCULATE ( [Defaulters], ALLSELECTED () ) )
+Avg Loan Amount = AVERAGE(fact_loan_application[loan_amount])
 ```
-
-
 
 ---
 ## Findings 
 
-1. Late Payments
--  | How often the customer paid late | Customers |	Default rate |
+1. **Late Payments (Q4)**
+   
+   | How often the customer paid late | Customers |	Default rate |
    | --- | --- | --- |
    | Never late | 1,36,636 | 6.80% |
    | Up to 25%	| 1,24,281 | 8.68% |
@@ -173,7 +173,7 @@ Share of Defaulters = DIVIDE ( [Defaulters], CALCULATE ( [Defaulters], ALLSELECT
    - The more often a customer paid late, the higher the default rate. The worst group defaults about 2.3 times more than the never-late group.
    - This holds for short, medium and long payment histories. So it is not a small-sample effect.
    
--  | Group | Base Sie | Customers | Defaulters | Default Rate |
+   | Group | Base Sie | Customers | Defaulters | Default Rate |
    | --- | --- | --- | --- | --- |
    | No payment history | n/a | 15,876 | 950 | 5.98% |
    | Never late | under 10 | 39,836 | 3,226 | 8.10% |
@@ -194,8 +194,9 @@ Share of Defaulters = DIVIDE ( [Defaulters], CALCULATE ( [Defaulters], ALLSELECT
    -  **Lateness alone does not catch most defaulters.** About 37% of all defaulters were never late. 
 
 ---
-2. Past History
-- | Group | Customers | Defaulters | Default Rate |
+2. **Past History: (Q2)**
+   
+  | Group | Customers | Defaulters | Default Rate |
   | --- | --- | --- | --- |
   | Ever refused | 1,00,294 | 10,352 | 10.32% |
   | Never refused | 1,90,763 | 13,493 | 7.07% |
@@ -206,7 +207,7 @@ Share of Defaulters = DIVIDE ( [Defaulters], CALCULATE ( [Defaulters], ALLSELECT
   - **Never refused:** 1,90,763 customers, default rate 7.07%.
 - The gap between refused and never refused stays at about 4 points even when I compare customers with the same number of earlier applications. It also stays at about 2 to 4 points for cash loans inside each age band.
 
-- | Group | Customers | Defaulters | Default Rate |
+  | Group | Customers | Defaulters | Default Rate |
   | --- | --- | --- | --- |
   | No bureau loans | 44,020 | 4,457 | 10.12% 
   | Loans, late months | 31,052 | 3,092 | 9.96% |
@@ -215,7 +216,7 @@ Share of Defaulters = DIVIDE ( [Defaulters], CALCULATE ( [Defaulters], ALLSELECT
 
   - No bureau history (44,020 customers) and bureau history with late months (31,052 customers) both default at about 10%.
 
-- | Group | Customers | Defaulters | Default Rate |
+  | Group | Customers | Defaulters | Default Rate |
   | --- | --- | --- | --- |
   | Overdue elsewhere | 3,397	| 540 | 15.90% | 
   | No bureau loans | 44,020 | 4457 | 10.12% |	
@@ -224,8 +225,9 @@ Share of Defaulters = DIVIDE ( [Defaulters], CALCULATE ( [Defaulters], ALLSELECT
   - **Overdue on a loan from another lender:** 3,397 customers, default rate 15.90%, against 7.62% for those not overdue. This is the biggest gap I found, but it covers only 1.1% of customers.
 
 ---
-3. Customer Profile
-- | Group | Customers | Defaulters | Default Rate | Share of Defaulters |
+3. **Customer Profile: (Q1)**
+   
+  | Group | Customers | Defaulters | Default Rate | Share of Defaulters |
   | --- | --- | --- | --- | --- |
   | Low-skill Laborers |	2,093 | 359 | 17.15% | 1.45% |
   | Drivers | 18,603 | 2,107	| 11.33% | 8.49% |
@@ -247,7 +249,7 @@ Share of Defaulters = DIVIDE ( [Defaulters], CALCULATE ( [Defaulters], ALLSELECT
 
   - **Job:** Low-skill Laborers default at 17.15% (2,093 customers). Drivers 11.33% (18,603). Accountants only 4.83% (9,813). This is the widest gap of all profile variables, about 12 points.
 
-- | Income Band | Customers | Defaulters | Default Rate | Share of Defaulters |
+  | Income Band | Customers | Defaulters | Default Rate | Share of Defaulters |
   | --- | --- | --- | --- | --- |
   | Mid (100k-200k)	| 1,55,898 | 13,326 | 8.55% |	53.68% |
   | Low (<100k) | 63,698 | 5,225 | 8.20% | 21.05% |
@@ -257,7 +259,7 @@ Share of Defaulters = DIVIDE ( [Defaulters], CALCULATE ( [Defaulters], ALLSELECT
   - **Income:** customers earning 300k or more default at 5.95% (22,739 customers).
   - Below 200k the income level makes almost no difference (about 8.2% to 8.6%).
 
-- | Education Group | Customers | Defaulters | Default Rate | 
+  | Education Group | Customers | Defaulters | Default Rate | 
   | --- | --- | --- | --- |
   | Lower secondary	| 3,816 | 417 | 10.93% |
   | Secondary / secondary special | 2,18,391	| 19,524	| 8.94% |
@@ -266,20 +268,21 @@ Share of Defaulters = DIVIDE ( [Defaulters], CALCULATE ( [Defaulters], ALLSELECT
   | Academic degree	| 164 | 3	| 1.83% |
 
   - **Education:** higher education 5.36% (74,863 customers) against secondary education 8.94% (2,18,391).
-
-- | Age Band | Customers | Default Rate | 
-  | --- | --- | --- | 
-  | 20-24	| 11,993	| 12.35% |
-  | 25-34 | 72,267 | 10.68% |
-  | 35-44	| 84,310	| 8.40% |
-  | 45-54 | 70,109 | 7.06% |
-  | 55-64 | 60,672 | 5.41% |
-  | 65+ | 8,160 | 3.74% | 
+   
+  - | Age Band | Customers | Default Rate | 
+    | --- | --- | --- |
+    | 20-24 | 11,993	| 12.35% |
+    | 25-34 | 72,267 | 10.68% |
+    | 35-44 | 84,310	| 8.40% |
+    | 45-54 | 70,109 | 7.06% |
+    | 55-64 | 60,672 | 5.41% |
+    | 65+ | 8,160 | 3.74% | 
 
   - **Age:** younger customers default more. Example: cash-loan customers aged 20-24 who were never refused default at 13.29%.
 
 ---
-4. Loan Size vs Contract 
+4. **Loan Size vs Contract: (Q3)**
+    
 - | Contract ype | Loan Size | Customers | Defaulters | Default Rate | 
   | --- | --- | --- | --- | --- |
   | Cash loans	| 2-3x | 55,191 | 5,147 | 9.33% |
