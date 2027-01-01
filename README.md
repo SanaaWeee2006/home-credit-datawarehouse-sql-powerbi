@@ -4,11 +4,12 @@ A project on SQL Server and Power BI. It uses a medallion architecture datawareh
 ---
 ## Business Problem 
 
-A consumer lender gives loans to people with little or no credit history. About 8.07% of borrowers (24,825 of 3,07,511) had payment trouble. The lender carries two risks:
-Lending to the wrong people causes losses.
-Rejecting good people loses revenue.
+A consumer lender gives loans to people with little or no credit history. About 8.07% of borrowers. had payment trouble. \
+The lender carries two risks:
+- Lending to the wrong people causes losses.
+- Rejecting good people loses revenue.
 
-**Goal:** Find which customer groups are riskier or safer
+**Goal:** Find which customer groups are riskier or safer.
 
 ---
 ## Business Questions 
@@ -66,7 +67,7 @@ link: https://www.kaggle.com/competitions/home-credit-default-risk/data
 | `DAYS_EMPLOYED = 365243` placeholder | 55,374 |	Set to NULL, add `no_employment_flag` |	Not a real value. Flag kept because the group has its own default pattern. |
 | Same placeholder is not only pensioners | 55,352 pensioners & 22 unemployed | Flag named `no_employment_flag`, not "pensioner" |	10 pensioners have a real employment value. |
 | `XNA` in gender | 4 | NULL | Missing. |
-| `XNA` in organization type | NULL | Missing. |	
+| `XNA` in organization type | many | NULL | Missing. |	
 | Empty text cells | many | `NULLIF(col,'')` before every cast |	`TRY_CAST('' AS INT)` returns 0, not NULL. |
 | Negative days (days before application) |	all `DAYS_*`	Converted to positive age/years |	Easier to read. |
 | `365243` in previous_application date columns |	5 columns | NULL; drawing placeholder kept as a flag | Mostly means "never happened" (56% of rows for first drawing). |
@@ -78,7 +79,7 @@ link: https://www.kaggle.com/competitions/home-credit-default-risk/data
 
 ### *Columns dropped:*
 
-- 47 building columns (`_AVG`, `_MODE`, `_MEDI`) and 5 related housing columns: 50% to 70% empty, each measure repeated 3 times, not tied to any business question. The rule is mostly empty AND duplicated AND not linked to a question, not a percentage cut-off alone.
+- 47 building columns (`_AVG`, `_MODE`, `_MEDI`) and 5 related housing columns: 50% to 70% empty, each measure repeated 3 times, not tied to any business question. The rule is mostly empty AND duplicated AND not linked to a question.
 - `EXT_SOURCE_*`: external scores that behave like model inputs. Not used. (`ext_score_2` stays in silver only for reference.)
 - `NAME_CASH_LOAN_PURPOSE`: about 96% unknown (`XAP`/`XNA`).
 - Date, currency, annuity and prolong columns in bureau, and about 20 columns in previous_application: serve none of the 5 questions.
@@ -94,9 +95,9 @@ link: https://www.kaggle.com/competitions/home-credit-default-risk/data
 | `prev_summary`: rolled-up vs direct count | equal |
 | `bureau_summary`: 1,465,325 loans rolled-up vs direct | equal |
 | Late months rolled-up vs direct | 221,314 both |
-| Installments: payment total, bronze vs silver | 234,482,890,293.03 both |
-| Installments: source rows conserved | 13,605,401 |
-| Installments: paid count rolled-up vs direct | 11,024,044 both |
+| Installments: payment total, bronze vs silver | 234482890293.03 both |
+| Installments: source rows conserved | 1,36,05,401 |
+| Installments: paid count rolled-up vs direct | 1,10,24,044 both |
 | NULL keys in fact table | 0 |
 
 ---
