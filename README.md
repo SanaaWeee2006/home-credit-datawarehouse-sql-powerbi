@@ -196,107 +196,106 @@ Avg Loan Amount     = AVERAGE(fact_loan_application[loan_amount])
 ---
 2. **Past History: (Q2)**
    
-  | Group | Customers | Defaulters | Default Rate |
-  | --- | --- | --- | --- |
-  | Ever refused | 1,00,294 | 10,352 | 10.32% |
-  | Never refused | 1,90,763 | 13,493 | 7.07% |
-  | No history	| 16,454 | 980 | 5.96% |
+   | Group | Customers | Defaulters | Default Rate |
+   | --- | --- | --- | --- |
+   | Ever refused | 1,00,294 | 10,352 | 10.32% |
+   | Never refused | 1,90,763 | 13,493 | 7.07% |
+   | No history	| 16,454 | 980 | 5.96% |
 
-  - **First-time borrowers** (no earlier application at this lender): 16,454 customers, default rate 5.96%. This is the lowest of the three history groups.
-  - **Refused before, approved later:** 1,00,294 customers, default rate 10.32%.
-  - **Never refused:** 1,90,763 customers, default rate 7.07%.
-- The gap between refused and never refused stays at about 4 points even when I compare customers with the same number of earlier applications. It also stays at about 2 to 4 points for cash loans inside each age band.
+   - **First-time borrowers** (no earlier application at this lender): 16,454 customers, default rate 5.96%. This is the lowest of the three history groups.
+   - **Refused before, approved later:** 1,00,294 customers, default rate 10.32%.
+   - **Never refused:** 1,90,763 customers, default rate 7.07%.
 
-  | Group | Customers | Defaulters | Default Rate |
-  | --- | --- | --- | --- |
-  | No bureau loans | 44,020 | 4,457 | 10.12% 
-  | Loans, late months | 31,052 | 3,092 | 9.96% |
-  | Loans, no monthly records | 1,71,260 | 12858 | 7.51% |
-  | Loans, never late | 61,179 | 4,418 | 7.22% |
+   | Group | Customers | Defaulters | Default Rate |
+   | --- | --- | --- | --- |
+   | No bureau loans | 44,020 | 4,457 | 10.12% 
+   | Loans, late months | 31,052 | 3,092 | 9.96% |
+   | Loans, no monthly records | 1,71,260 | 12858 | 7.51% |
+   | Loans, never late | 61,179 | 4,418 | 7.22% |
 
-  - No bureau history (44,020 customers) and bureau history with late months (31,052 customers) both default at about 10%.
+   - No bureau history (44,020 customers) and bureau history with late months (31,052 customers) both default at about 10%.
 
-  | Group | Customers | Defaulters | Default Rate |
-  | --- | --- | --- | --- |
-  | Overdue elsewhere | 3,397	| 540 | 15.90% | 
-  | No bureau loans | 44,020 | 4457 | 10.12% |	
-  | Not overdue | 2,60,094 | 19828 | 7.62% |
+   | Group | Customers | Defaulters | Default Rate |
+   | --- | --- | --- | --- |
+   | Overdue elsewhere | 3,397	| 540 | 15.90% | 
+   | No bureau loans | 44,020 | 4457 | 10.12% |	
+   | Not overdue | 2,60,094 | 19828 | 7.62% |
 
-  - **Overdue on a loan from another lender:** 3,397 customers, default rate 15.90%, against 7.62% for those not overdue. This is the biggest gap I found, but it covers only 1.1% of customers.
+   - **Overdue on a loan from another lender:** 3,397 customers, default rate 15.90%, against 7.62% for those not overdue. This is the biggest gap I found, but it covers only 1.1% of customers.
 
 ---
 3. **Customer Profile: (Q1)**
    
-  | Group | Customers | Defaulters | Default Rate | Share of Defaulters |
-  | --- | --- | --- | --- | --- |
-  | Low-skill Laborers |	2,093 | 359 | 17.15% | 1.45% |
-  | Drivers | 18,603 | 2,107	| 11.33% | 8.49% |
-  | Waiters/barmen staff	| 1,348 |	152 | 11.28% |	0.61% |
-  | Security staff | 6,721 | 722 | 10.74% | 2.91% |
-  | Laborers |	55,186 | 5,838	| 10.58% | 23.52% |
-  | Cooking staff |	5,946 | 621 | 10.44% | 2.50% |
-  | Sales staff | 32,102 | 3,092 |	9.63% | 12.46% |
-  | Cleaning staff | 4,653 | 447 |	9.61% | 1.80% |
-  | Secretaries | 1,305 | 92 | 7.05% | 0.37% |
-  | Other occupations | 1,840 | 129 | 7.01% | 0.52% |
-  | Medicine staff | 8,537 | 572 | 6.70% | 2.30% |
-  | Private service staff | 2,652 |	175 | 6.60% | 0.70% |
-  | Not stated	| 96,391 | 6,278 | 6.51% | 25.29% |
-  | Core staff	| 27,570 | 1,738 | 6.30% | 7.00% | 
-  | Managers |	21,371 | 1,328 | 6.21% | 5.35% |
-  | High skill tech staff | 11,380 | 701 | 6.16% | 2.82% |
-  | Accountants | 9813 | 474 | 4.83% | 1.91% |
+   | Group | Customers | Defaulters | Default Rate | Share of Defaulters |
+   | --- | --- | --- | --- | --- |
+   | Low-skill Laborers |	2,093 | 359 | 17.15% | 1.45% |
+   | Drivers | 18,603 | 2,107	| 11.33% | 8.49% |
+   | Waiters/barmen staff	| 1,348 |	152 | 11.28% |	0.61% |
+   | Security staff | 6,721 | 722 | 10.74% | 2.91% |
+   | Laborers |	55,186 | 5,838	| 10.58% | 23.52% |
+   | Cooking staff |	5,946 | 621 | 10.44% | 2.50% |
+   | Sales staff | 32,102 | 3,092 |	9.63% | 12.46% |
+   | Cleaning staff | 4,653 | 447 |	9.61% | 1.80% |
+   | Secretaries | 1,305 | 92 | 7.05% | 0.37% |
+   | Other occupations | 1,840 | 129 | 7.01% | 0.52% |
+   | Medicine staff | 8,537 | 572 | 6.70% | 2.30% |
+   | Private service staff | 2,652 |	175 | 6.60% | 0.70% |
+   | Not stated	| 96,391 | 6,278 | 6.51% | 25.29% |
+   | Core staff	| 27,570 | 1,738 | 6.30% | 7.00% | 
+   | Managers |	21,371 | 1,328 | 6.21% | 5.35% |
+   | High skill tech staff | 11,380 | 701 | 6.16% | 2.82% |
+   | Accountants | 9813 | 474 | 4.83% | 1.91% |
 
-  - **Job:** Low-skill Laborers default at 17.15% (2,093 customers). Drivers 11.33% (18,603). Accountants only 4.83% (9,813). This is the widest gap of all profile variables, about 12 points.
+   - **Job:** Low-skill Laborers default at 17.15% (2,093 customers). Drivers 11.33% (18,603). Accountants only 4.83% (9,813). This is the widest gap of all profile variables, about 12 points.
 
-  | Income Band | Customers | Defaulters | Default Rate | Share of Defaulters |
-  | --- | --- | --- | --- | --- |
-  | Mid (100k-200k)	| 1,55,898 | 13,326 | 8.55% |	53.68% |
-  | Low (<100k) | 63,698 | 5,225 | 8.20% | 21.05% |
-  | High (200k-300k) | 65,176 | 4,921 |	7.55% | 19.82% |
-  | Very high (300k+) | 22,739 | 1,353 | 5.95% | 5.45% |
+   | Income Band | Customers | Defaulters | Default Rate | Share of Defaulters |
+   | --- | --- | --- | --- | --- |
+   | Mid (100k-200k)	| 1,55,898 | 13,326 | 8.55% |	53.68% |
+   | Low (<100k) | 63,698 | 5,225 | 8.20% | 21.05% |
+   | High (200k-300k) | 65,176 | 4,921 |	7.55% | 19.82% |
+   | Very high (300k+) | 22,739 | 1,353 | 5.95% | 5.45% |
 
-  - **Income:** customers earning 300k or more default at 5.95% (22,739 customers).
-  - Below 200k the income level makes almost no difference (about 8.2% to 8.6%).
+   - **Income:** customers earning 300k or more default at 5.95% (22,739 customers).
+   - Below 200k the income level makes almost no difference (about 8.2% to 8.6%).
 
-  | Education Group | Customers | Defaulters | Default Rate | 
-  | --- | --- | --- | --- |
-  | Lower secondary	| 3,816 | 417 | 10.93% |
-  | Secondary / secondary special | 2,18,391	| 19,524	| 8.94% |
-  | Incomplete higher | 10,277 | 872 | 8.48% |
-  | Higher education | 74,863 | 4,009 | 5.36% |
-  | Academic degree	| 164 | 3	| 1.83% |
+   | Education Group | Customers | Defaulters | Default Rate | 
+   | --- | --- | --- | --- |
+   | Lower secondary	| 3,816 | 417 | 10.93% |
+   | Secondary / secondary special | 2,18,391	| 19,524	| 8.94% |
+   | Incomplete higher | 10,277 | 872 | 8.48% |
+   | Higher education | 74,863 | 4,009 | 5.36% |
+   | Academic degree	| 164 | 3	| 1.83% |
 
-  - **Education:** higher education 5.36% (74,863 customers) against secondary education 8.94% (2,18,391).
+   - **Education:** higher education 5.36% (74,863 customers) against secondary education 8.94% (2,18,391).
    
-  - | Age Band | Customers | Default Rate | 
-    | --- | --- | --- |
-    | 20-24 | 11,993	| 12.35% |
-    | 25-34 | 72,267 | 10.68% |
-    | 35-44 | 84,310	| 8.40% |
-    | 45-54 | 70,109 | 7.06% |
-    | 55-64 | 60,672 | 5.41% |
-    | 65+ | 8,160 | 3.74% | 
+   | Age Band | Customers | Default Rate | 
+   | --- | --- | --- |
+   | 20-24 | 11,993	| 12.35% |
+   | 25-34 | 72,267 | 10.68% |
+   | 35-44 | 84,310	| 8.40% |
+   | 45-54 | 70,109 | 7.06% |
+   | 55-64 | 60,672 | 5.41% |
+   | 65+ | 8,160 | 3.74% | 
 
-  - **Age:** younger customers default more. Example: cash-loan customers aged 20-24 who were never refused default at 13.29%.
+   - **Age:** younger customers default more. Example: cash-loan customers aged 20-24 who were never refused default at 13.29%.
 
 ---
 4. **Loan Size vs Contract: (Q3)**
     
-- | Contract ype | Loan Size | Customers | Defaulters | Default Rate | 
-  | --- | --- | --- | --- | --- |
-  | Cash loans	| 2-3x | 55,191 | 5,147 | 9.33% |
-  | Cash loans	| 3-4x | 46,272 | 4,313 | 9.32% |
-  | Cash loans	| 4-6x | 63,016 | 5,204 | 8.26% |
-  | Cash loans	| 6x+ | 55,883	| 4,052 |	7.25% |
-  | Cash loans	| Under 2x | 57,870	| 4,505 |	7.78% |
-  | Revolving loans	| 2-3x | 10,974 | 600 |	5.47% |
-  | Revolving loans	| 3-4x | 4,603	| 202 |	4.39% |
-  | Revolving loans	| 4-6x | 825 | 34 |	4.12% |
-  | Revolving loans	| 6x+ | 259 | 5 | 1.93% |
-  | Revolving loans	| Under 2x | 12,618	| 763 | 6.05% |
+   | Contract ype | Loan Size | Customers | Defaulters | Default Rate | 
+   | --- | --- | --- | --- | --- |
+   | Cash loans	| 2-3x | 55,191 | 5,147 | 9.33% |
+   | Cash loans	| 3-4x | 46,272 | 4,313 | 9.32% |
+   | Cash loans	| 4-6x | 63,016 | 5,204 | 8.26% |
+   | Cash loans	| 6x+ | 55,883	| 4,052 |	7.25% |
+   | Cash loans	| Under 2x | 57,870	| 4,505 |	7.78% |
+   | Revolving loans	| 2-3x | 10,974 | 600 |	5.47% |
+   | Revolving loans	| 3-4x | 4,603	| 202 |	4.39% |
+   | Revolving loans	| 4-6x | 825 | 34 |	4.12% |
+   | Revolving loans	| 6x+ | 259 | 5 | 1.93% |
+   | Revolving loans	| Under 2x | 12,618	| 763 | 6.05% |
 
-  - Cash loans rise from 7.78% (under 2x) to about 9.3% (2-4x), then fall to 7.25% (6x+). Revolving loans fall steadily but the high bands are under 1,000 customers.
+   - Cash loans rise from 7.78% (under 2x) to about 9.3% (2-4x), then fall to 7.25% (6x+). Revolving loans fall steadily but the high bands are under 1,000 customers.
 
 ---
 ## Recommendations
