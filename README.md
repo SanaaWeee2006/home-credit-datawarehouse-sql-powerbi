@@ -330,6 +330,3 @@ SQL Server, Power BI Desktop, DAX.
 /analysis       (questions & answers)
 README.md
 ```
-
----
-*Author: [Sana Perween] · [LinkedIn](www.linkedin.com/in/30sana) · [Email](per.sana.21@gmail.com)*
