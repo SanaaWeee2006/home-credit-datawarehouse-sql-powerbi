@@ -125,14 +125,22 @@ Fact table `fact_loan_application`: one row per loan application (`SK_ID_CURR`),
 - Summary table numbers sit in the fact table. Their labels sits in small dimensions.
 - No date dimensions are there because data does not have dates.
 
+Star Schema Diagram -
+![Star Schema](power_bi/0_star_schema_data_model.png)
+
 ---
 ## Power BI Dashboard
 
 - Gold tables imported in Power BI, cleaning and transformation was done in SQL & no Power Query transformation was applied.
 - 11 one-to0many relationships with single direction.
 
-Star Schema Diagram -
+![overview](power_bi/1_overview.png) 
 
+![defaulters](power_bi/2_defaulters.png)
+
+![history & status](power_bi/3_history_&_status.png)
+
+![recommendations](power_bi/4_recommendations.png)
 
 | Page | Purpose |
 | --- | --- |
