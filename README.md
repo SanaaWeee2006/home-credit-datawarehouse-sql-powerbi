@@ -155,7 +155,7 @@ Customers           = COUNTROWS ( fact_loan_application )
 Defaulters          = SUM ( fact_loan_application[target] )
 Default Rate        = DIVIDE ( [Defaulters], [Customers] )
 Share of Defaulters = DIVIDE ( [Defaulters], CALCULATE ( [Defaulters], ALLSELECTED () ) )
-Avg Loan Amount = AVERAGE(fact_loan_application[loan_amount])
+Avg Loan Amount     = AVERAGE(fact_loan_application[loan_amount])
 ```
 
 ---
